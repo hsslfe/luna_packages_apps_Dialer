@@ -189,6 +189,10 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
         val callerStyle = rememberCallerScreenStyle()
         val hyperOs = callerStyle == CALLER_STYLE_HYPEROS
         val roundedControls = rememberRoundedCallControls()
+        // The voice-call UI has no software keyboard. Ignore IME insets that can outlive
+        // the search activity during the launch transition, but retain system bar/cutout padding.
+        val callInsets = if (answering) WindowInsets.safeDrawing
+            else WindowInsets.systemBars.union(WindowInsets.displayCutout)
         LaunchedEffect(roundedControls) { view?.let { ViewCompat.requestApplyInsets(it) } }
         val fullScreenCaller = callerStyle == CALLER_STYLE_FULLSCREEN || hyperOs
         val callerSpamWarning = rememberCallerSpamWarning()
@@ -216,7 +220,7 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
                         if (primaryInfoState.isSpam()) CarrierCallIdentity.SPAM_CONFIRMED
                         else primaryInfoState.carrierSpamStatus(), Modifier.fillMaxSize())
                 }
-                BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = if (answering) 0.dp else if (roundedControls) 168.dp else 88.dp)) {
+                BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(callInsets).padding(bottom = if (answering) 0.dp else if (roundedControls) 168.dp else 88.dp)) {
                     val availableHeight = maxHeight
                     val compactIdentity = dialpad || availableHeight < 520.dp
                     val hyperOsTopInset = if (hyperOs && !compactIdentity)
@@ -460,7 +464,7 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
                             }
                         })
                 }
-                if (!answering) Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
+                if (!answering) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(callInsets)
                     .padding(horizontal = 24.dp).padding(top = 16.dp, bottom = if (roundedControls) 64.dp else 16.dp)) {
                     if (roundedControls) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.Top) {
