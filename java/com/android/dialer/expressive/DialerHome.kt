@@ -230,7 +230,10 @@ fun DialerHome(
                         keyboardScrollConnection?.let { Modifier.nestedScroll(it) } ?: Modifier
                     ), contentPadding = PaddingValues(
                         start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp + bottomClearance),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        // Search results can shrink during an edge stretch. Do not let a
+                        // lingering overscroll gesture intercept contact taps or long presses.
+                        overscrollEffect = if (query.isBlank()) rememberOverscrollEffect() else null) {
                         if (page == 0) {
                             item {
                                 ExpressiveChoiceGroup(
