@@ -81,9 +81,9 @@ abstract class ExpressivePreferenceFragment : PreferenceFragmentCompat() {
                         Surface(Modifier.fillMaxSize()) {
                             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(
                                 start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
-                                itemsIndexed(entries) { index, pref ->
+                                itemsIndexed(entries, key = { index, pref -> if (pref.key?.startsWith("call_wallpaper_") == true) pref.key!! else "row_$index" }) { index, pref ->
                                     if (pref is PreferenceCategory) SectionLabel(pref.title?.toString().orEmpty())
-                                    else if (pref is SeekBarPreference && pref.key in setOf("call_wallpaper_blur", "call_wallpaper_dim")) {
+                                    else if (pref is SeekBarPreference && pref.key.startsWith("call_wallpaper_")) {
                                         WallpaperSliderRow(pref, revision) { revision++ }
                                     } else PreferenceRow(
                                         title = pref.title?.toString().orEmpty(),
@@ -296,7 +296,7 @@ private fun PreferenceDialog(pref: Preference, dismiss: () -> Unit, changed: () 
                                 }).padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected, onClick = null)
-                                if (pref.key == "call_wallpaper_source") {
+                                if (pref.key.startsWith("call_wallpaper_") && pref.key.endsWith("_source")) {
                                     pref.entryValues[index].toString().toIntOrNull()?.let { wallpaperIndex ->
                                         CallWallpaperThumbnail(wallpaperIndex, Modifier.padding(start = 8.dp).size(44.dp, 60.dp))
                                     }

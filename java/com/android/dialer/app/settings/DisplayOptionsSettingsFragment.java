@@ -45,83 +45,97 @@ public class DisplayOptionsSettingsFragment extends com.android.dialer.expressiv
   private SharedPreferences mPrefs;
   private ListPreference mCallerScreenStyle;
   private MultiSelectListPreference mHiddenNavItems;
-  private ListPreference mWallpaperMode;
-  private ListPreference mWallpaperSource;
-  private SeekBarPreference mWallpaperBlur;
-  private SeekBarPreference mWallpaperDim;
-  private Preference mWallpaperReset;
-  private boolean mImportingWallpaper;
+  private WallpaperPreferences mAnswerWallpaper;
+  private WallpaperPreferences mInCallWallpaper;
 
-  private final ActivityResultLauncher<String> wallpaperPicker =
-      registerForActivityResult(new ActivityResultContracts.GetContent(), this::onWallpaperPicked);
+  // Each launcher is registered separately so the result stays associated with its screen.
+  private final ActivityResultLauncher<String> answerWallpaperPicker =
+      registerForActivityResult(new ActivityResultContracts.GetContent(),
+          uri -> onWallpaperPicked(mAnswerWallpaper, uri));
+  private final ActivityResultLauncher<String> inCallWallpaperPicker =
+      registerForActivityResult(new ActivityResultContracts.GetContent(),
+          uri -> onWallpaperPicked(mInCallWallpaper, uri));
 
-  private void onWallpaperPicked(@Nullable Uri uri) {
-    if (uri == null || mWallpaperSource == null || mImportingWallpaper) {
+  private void onWallpaperPicked(@Nullable WallpaperPreferences group, @Nullable Uri uri) {
+    if (uri == null || group == null || group.importing) {
       return;
     }
-    mImportingWallpaper = true;
-    updateWallpaperPreferences(mWallpaperMode.getValue());
-    CallWallpaperStore.importGallery(this, uri, () -> {
-      mImportingWallpaper = false;
+    group.importing = true;
+    group.updateVisibility(group.mode.getValue());
+    CallWallpaperStore.importGallery(this, uri, group.answering, () -> {
+      group.importing = false;
       if (isAdded()) {
-        mWallpaperSource.setValue(mPrefs.getString("call_wallpaper_source", "0"));
-        updateWallpaperPreferences(mWallpaperMode.getValue());
+        group.source.setValue(mPrefs.getString(group.prefix + "source", "0"));
+        group.updateVisibility(group.mode.getValue());
       }
     });
   }
 
-  private void configureWallpaperPreferences() {
-    mWallpaperMode = findPreference("call_wallpaper_mode");
-    mWallpaperSource = findPreference("call_wallpaper_source");
-    mWallpaperBlur = findPreference("call_wallpaper_blur");
-    mWallpaperDim = findPreference("call_wallpaper_dim");
-    mWallpaperReset = findPreference("call_wallpaper_reset");
-    mWallpaperMode.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
-    mWallpaperSource.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
-    mWallpaperMode.setOnPreferenceChangeListener((preference, value) -> {
-      updateWallpaperPreferences((String) value);
-      return true;
-    });
-    mWallpaperSource.setOnPreferenceChangeListener((preference, value) -> {
-      if ("gallery".equals(value)) {
-        if (!mImportingWallpaper) {
-          try {
-            wallpaperPicker.launch("image/*");
-          } catch (android.content.ActivityNotFoundException error) {
-            Toast.makeText(requireContext(), R.string.call_wallpaper_import_failed,
-                Toast.LENGTH_LONG).show();
+  private final class WallpaperPreferences {
+    final boolean answering;
+    final String prefix;
+    final ListPreference mode;
+    final ListPreference source;
+    final SeekBarPreference blur;
+    final SeekBarPreference dim;
+    final Preference reset;
+    boolean importing;
+
+    WallpaperPreferences(boolean answering, ActivityResultLauncher<String> picker) {
+      this.answering = answering;
+      prefix = answering ? "call_wallpaper_answer_" : "call_wallpaper_incall_";
+      mode = findPreference(prefix + "mode");
+      source = findPreference(prefix + "source");
+      blur = findPreference(prefix + "blur");
+      dim = findPreference(prefix + "dim");
+      reset = findPreference(prefix + "reset");
+      mode.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
+      source.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
+      mode.setOnPreferenceChangeListener((preference, value) -> {
+        updateVisibility((String) value);
+        return true;
+      });
+      source.setOnPreferenceChangeListener((preference, value) -> {
+        if ("gallery".equals(value)) {
+          if (!importing) {
+            try {
+              picker.launch("image/*");
+            } catch (android.content.ActivityNotFoundException error) {
+              Toast.makeText(requireContext(), R.string.call_wallpaper_import_failed,
+                  Toast.LENGTH_LONG).show();
+            }
           }
+          return false;
         }
-        // Keep the previous selection when the picker is cancelled or importing fails.
-        return false;
-      }
-      return true;
-    });
-    mWallpaperReset.setOnPreferenceClickListener(preference -> {
-      mWallpaperSource.setValue("0");
-      mWallpaperBlur.setValue(0);
-      mWallpaperDim.setValue(30);
-      return true;
-    });
-    updateWallpaperPreferences(mWallpaperMode.getValue());
-  }
-
-  private void updateWallpaperPreferences(String mode) {
-    boolean custom = "custom".equals(mode);
-    for (Preference preference : new Preference[] {
-        mWallpaperSource, mWallpaperBlur, mWallpaperDim, mWallpaperReset}) {
-      preference.setVisible(custom);
-      preference.setEnabled(!mImportingWallpaper);
+        return true;
+      });
+      reset.setOnPreferenceClickListener(preference -> {
+        source.setValue("0");
+        blur.setValue(0);
+        dim.setValue(30);
+        return true;
+      });
+      updateVisibility(mode.getValue());
     }
-    mWallpaperMode.setEnabled(!mImportingWallpaper);
+
+    void updateVisibility(String value) {
+      boolean custom = "custom".equals(value);
+      for (Preference preference : new Preference[] {source, blur, dim, reset}) {
+        preference.setVisible(custom);
+        preference.setEnabled(!importing);
+      }
+      mode.setEnabled(!importing);
+    }
   }
 
   @Override
   public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
     mPrefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
     String callerStyle = CallerScreenStylePreferences.readAndMigrate(mPrefs);
+    CallWallpaperStore.migratePreferences(mPrefs);
     addPreferencesFromResource(R.xml.display_options_settings);
-    configureWallpaperPreferences();
+    mAnswerWallpaper = new WallpaperPreferences(true, answerWallpaperPicker);
+    mInCallWallpaper = new WallpaperPreferences(false, inCallWallpaperPicker);
 
     findPreference(getString(R.string.display_options_sort_list_by_key)).setVisible(
         getResources().getBoolean(R.bool.config_sort_order_user_changeable));
