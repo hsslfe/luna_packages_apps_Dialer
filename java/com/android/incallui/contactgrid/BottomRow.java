@@ -119,7 +119,7 @@ public class BottomRow {
     if (primaryInfo.location() != null) {
       return primaryInfo.location();
     }
-    if (!primaryInfo.nameIsNumber() && !TextUtils.isEmpty(primaryInfo.number())) {
+    if (!primaryInfo.identityPending() && !primaryInfo.nameIsNumber() && !TextUtils.isEmpty(primaryInfo.number())) {
       if (primaryInfo.label() == null) {
         return primaryInfo.number();
       } else {

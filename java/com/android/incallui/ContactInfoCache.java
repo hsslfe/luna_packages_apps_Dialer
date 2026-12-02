@@ -147,12 +147,30 @@ public class ContactInfoCache implements OnImageLoadCompleteListener {
   }
 
   static ContactCacheEntry buildCacheEntryFromCall(Context context, DialerCall call) {
+    final ContactInfoCache cache = getInstance(context);
+    final ContactCacheEntry existing = cache.infoMap.get(call.getId());
+    if (existing != null && !cache.needForceQuery(call, existing)) {
+      return existing;
+    }
     final ContactCacheEntry entry = new ContactCacheEntry();
 
     // TODO: get rid of caller info.
     final CallerInfo info = CallerInfoUtils.buildCallerInfo(context, call);
-    ContactInfoCache.populateCacheEntry(context, info, entry, call.getNumberPresentation());
+    ContactInfoCache.populateCacheEntry(context, info, entry, info.numberPresentation);
+    entry.localIdentityPending = canAwaitLocalIdentity(context, info);
     return entry;
+  }
+
+  /** Only defer a number-only identity when a local lookup can actually run. */
+  private static boolean canAwaitLocalIdentity(Context context, CallerInfo info) {
+    return info.numberPresentation == TelecomManager.PRESENTATION_ALLOWED
+        && !info.contactExists
+        && !info.isEmergencyNumber()
+        && !info.isVoiceMailNumber()
+        && !TextUtils.isEmpty(info.phoneNumber)
+        && TextUtils.isEmpty(info.name)
+        && TextUtils.isEmpty(info.cnapName)
+        && PermissionsUtil.hasContactsReadPermissions(context);
   }
 
   /** Populate a cache entry from a call (which got converted into a caller info). */
@@ -513,6 +531,7 @@ public class ContactInfoCache implements OnImageLoadCompleteListener {
 
     // We always replace the entry. The only exception is the same photo case.
     ContactCacheEntry cacheEntry = buildEntry(context, callerInfo, presentationMode);
+    cacheEntry.localIdentityPending = !didLocalLookup && canAwaitLocalIdentity(context, callerInfo);
     stampQuery(cacheEntry, queryToken);
 
     if (didLocalLookup) {
@@ -759,6 +778,8 @@ public class ContactInfoCache implements OnImageLoadCompleteListener {
     // Note in cache entry whether this is a pending async loading action to know whether to
     // wait for its callback or not.
     boolean hasPendingQuery;
+    // Independent of photo and remote caller-ID loading. Cleared by the local result.
+    boolean localIdentityPending;
     /** Either a display photo or a thumbnail URI. */
     Uri displayPhotoUri;
 
