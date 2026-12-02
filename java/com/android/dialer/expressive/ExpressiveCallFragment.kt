@@ -15,7 +15,8 @@
  */
 
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class,
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.android.dialer.expressive
 
 import android.Manifest
