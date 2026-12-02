@@ -125,9 +125,16 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
             ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
                 val roundedControls = PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean(ROUNDED_CALL_CONTROLS_KEY, false)
-                findViewById<FrameLayout>(R.id.incall_dialpad_container).updateLayoutParams<FrameLayout.LayoutParams> {
-                    bottomMargin = ((if (roundedControls) 176 else 80) * resources.displayMetrics.density).toInt() +
-                        insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+                val systemBars = WindowInsetsCompat.Type.systemBars()
+                val barInsets = if (answering) insets.getInsets(systemBars)
+                    else insets.getInsetsIgnoringVisibility(systemBars)
+                val margin = ((if (roundedControls) 176 else 80) * resources.displayMetrics.density).toInt() +
+                    barInsets.bottom
+                val dialpadContainer = findViewById<FrameLayout>(R.id.incall_dialpad_container)
+                if ((dialpadContainer.layoutParams as FrameLayout.LayoutParams).bottomMargin != margin) {
+                    dialpadContainer.updateLayoutParams<FrameLayout.LayoutParams> {
+                        bottomMargin = margin
+                    }
                 }
                 insets
             }
@@ -189,10 +196,12 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
         val callerStyle = rememberCallerScreenStyle()
         val hyperOs = callerStyle == CALLER_STYLE_HYPEROS
         val roundedControls = rememberRoundedCallControls()
-        // The voice-call UI has no software keyboard. Ignore IME insets that can outlive
-        // the search activity during the launch transition, but retain system bar/cutout padding.
+        // Voice calls draw edge-to-edge and can hide the status bar after the first
+        // frame. Reserve the same system-bar space even while the bars animate or
+        // are temporarily hidden, so the caller identity never follows that animation.
+        // Keep IME insets excluded for voice calls; answer UI retains its existing behavior.
         val callInsets = if (answering) WindowInsets.safeDrawing
-            else WindowInsets.systemBars.union(WindowInsets.displayCutout)
+            else WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
         LaunchedEffect(roundedControls) { view?.let { ViewCompat.requestApplyInsets(it) } }
         val fullScreenCaller = callerStyle == CALLER_STYLE_FULLSCREEN || hyperOs
         val callerSpamWarning = rememberCallerSpamWarning()
