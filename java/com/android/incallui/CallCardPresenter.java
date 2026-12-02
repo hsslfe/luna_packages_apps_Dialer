@@ -101,6 +101,67 @@ public class CallCardPresenter
 
   private final Context context;
   private final Handler handler = new Handler(Looper.getMainLooper());
+  private static final long LOCAL_IDENTITY_GRACE_MILLIS = 500;
+  private final IdentityGrace primaryIdentityGrace = new IdentityGrace(true);
+  private final IdentityGrace secondaryIdentityGrace = new IdentityGrace(false);
+
+  /**
+   * Allow the existing local query to resolve before promoting a bare number to a title.
+   * No call or controls are delayed. Each call/number gets one bounded window.
+   */
+  private final class IdentityGrace {
+    private final boolean isPrimary;
+    private String callId;
+    private String number;
+    private long deadline;
+    private final Runnable expire = () -> refresh();
+
+    IdentityGrace(boolean isPrimary) {
+      this.isPrimary = isPrimary;
+    }
+
+    private void refresh() {
+      if (isPrimary) {
+        updatePrimaryDisplayInfo();
+      } else {
+        updateSecondaryDisplayInfo();
+      }
+    }
+
+    boolean shouldDefer(DialerCall call, ContactCacheEntry entry) {
+      if (call == null) {
+        clear();
+        return false;
+      }
+      if (!TextUtils.equals(callId, call.getId()) || !TextUtils.equals(number, call.getNumber())) {
+        clear();
+        callId = call.getId();
+        number = call.getNumber();
+      }
+      if (!entry.localIdentityPending
+          || !TextUtils.isEmpty(entry.namePrimary)
+          || !TextUtils.isEmpty(entry.nameAlternative)
+          || call.getNumberPresentation() != TelecomManager.PRESENTATION_ALLOWED
+          || call.isEmergencyCall()
+          || call.isVoiceMailNumber()) {
+        handler.removeCallbacks(expire);
+        return false;
+      }
+      final long now = android.os.SystemClock.uptimeMillis();
+      if (deadline == 0) {
+        deadline = now + LOCAL_IDENTITY_GRACE_MILLIS;
+        handler.postAtTime(expire, deadline);
+      }
+      return now < deadline;
+    }
+
+    void clear() {
+      handler.removeCallbacks(expire);
+      callId = null;
+      number = null;
+      deadline = 0;
+    }
+  }
 
   private DialerCall primary;
   private String primaryNumber;
@@ -193,6 +254,8 @@ public class CallCardPresenter
       primary.removeListener(this);
     }
 
+    primaryIdentityGrace.clear();
+    secondaryIdentityGrace.clear();
     primary = null;
     primaryContactInfo = null;
     secondaryContactInfo = null;
@@ -590,6 +653,7 @@ public class CallCardPresenter
 
     if (primary == null) {
       // Clear the primary display info.
+      primaryIdentityGrace.clear();
       inCallScreen.setPrimary(PrimaryInfo.empty());
       return;
     }
@@ -633,7 +697,8 @@ public class CallCardPresenter
           "CallCardPresenter.updatePrimaryDisplayInfo",
           "update primary display info for " + primaryContactInfo);
 
-      String name = getNameForCall(primaryContactInfo);
+      final boolean identityPending = primaryIdentityGrace.shouldDefer(primary, primaryContactInfo);
+      String name = identityPending ? context.getString(R.string.identifying_caller) : getNameForCall(primaryContactInfo);
       String number;
 
       boolean isChildNumberShown = !TextUtils.isEmpty(primary.getChildNumber());
@@ -651,7 +716,7 @@ public class CallCardPresenter
         number = primaryContactInfo.number;
       }
 
-      boolean nameIsNumber = name != null && name.equals(primaryContactInfo.number);
+      boolean nameIsNumber = !identityPending && name != null && name.equals(primaryContactInfo.number);
 
       // DialerCall with caller that is a work contact.
       boolean isWorkContact = (primaryContactInfo.userType == ContactsUtils.USER_TYPE_WORK);
@@ -660,8 +725,9 @@ public class CallCardPresenter
               .setNumber(number)
               .setName(primary.updateNameIfRestricted(name))
               .setNameIsNumber(nameIsNumber)
+              .setIdentityPending(identityPending)
               .setLocation(
-                  shouldShowLocationAsLabel(nameIsNumber, primaryContactInfo.shouldShowLocation)
+                  !identityPending && shouldShowLocationAsLabel(nameIsNumber, primaryContactInfo.shouldShowLocation)
                       ? primaryContactInfo.location
                       : null)
               .setLabel(isChildNumberShown || isCallSubjectShown ? null : primaryContactInfo.label)
@@ -723,6 +789,7 @@ public class CallCardPresenter
 
     if (secondary == null) {
       // Clear the secondary display info.
+      secondaryIdentityGrace.clear();
       inCallScreen.setSecondary(SecondaryInfo.builder().setIsFullscreen(isFullscreen).build());
       return;
     }
@@ -749,8 +816,9 @@ public class CallCardPresenter
               .build());
     } else if (secondaryContactInfo != null) {
       LogUtil.v("CallCardPresenter.updateSecondaryDisplayInfo", "" + secondaryContactInfo);
-      String name = getNameForCall(secondaryContactInfo);
-      boolean nameIsNumber = name != null && name.equals(secondaryContactInfo.number);
+      final boolean identityPending = secondaryIdentityGrace.shouldDefer(secondary, secondaryContactInfo);
+      String name = identityPending ? context.getString(R.string.identifying_caller) : getNameForCall(secondaryContactInfo);
+      boolean nameIsNumber = !identityPending && name != null && name.equals(secondaryContactInfo.number);
       inCallScreen.setSecondary(
           SecondaryInfo.builder()
               .setShouldShow(true)
