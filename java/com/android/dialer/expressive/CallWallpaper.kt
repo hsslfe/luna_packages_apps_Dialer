@@ -48,13 +48,19 @@ private const val DIM = "call_wallpaper_dim"
 private const val REVISION = "call_wallpaper_revision"
 private const val MAX_SIZE = 1920
 
+private fun prefix(answering: Boolean) = if (answering) "call_wallpaper_answer_" else "call_wallpaper_incall_"
+private fun screenKey(answering: Boolean, legacyKey: String) = prefix(answering) + legacyKey.removePrefix("call_wallpaper_")
+
 private val builtInWallpapers = intArrayOf(
     R.drawable.caller_fallback_img1, R.drawable.caller_fallback_img2,
     R.drawable.caller_fallback_img4, R.drawable.caller_fallback_img5,
     R.drawable.caller_fallback_img6, R.drawable.caller_fallback_img7
 )
 
-private fun galleryFile(context: Context) = AtomicFile(File(context.filesDir, "call_wallpaper.jpg"))
+private fun galleryFile(context: Context, answering: Boolean) =
+    AtomicFile(File(context.filesDir, prefix(answering) + "gallery.jpg"))
+
+private fun legacyGalleryFile(context: Context) = AtomicFile(File(context.filesDir, "call_wallpaper.jpg"))
 
 private fun decode(source: ImageDecoder.Source, maxSize: Int): Bitmap =
     ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
@@ -66,15 +72,34 @@ private fun decode(source: ImageDecoder.Source, maxSize: Int): Bitmap =
 
 /** Store one bounded, private copy. A cancelled or unsuccessful picker never changes the source. */
 object CallWallpaperStore {
+    /** Preserve any previous shared choices when upgrading to independent screens. */
     @JvmStatic
-    fun importGallery(fragment: Fragment, uri: Uri, finished: Runnable) {
+    fun migratePreferences(prefs: SharedPreferences) {
+        val edit = prefs.edit()
+        for (answering in listOf(true, false)) {
+            for (key in listOf(MODE, SOURCE)) {
+                val target = screenKey(answering, key)
+                if (!prefs.contains(target) && prefs.contains(key))
+                    edit.putString(target, prefs.getString(key, if (key == MODE) "default" else "0"))
+            }
+            for (key in listOf(BLUR, DIM)) {
+                val target = screenKey(answering, key)
+                if (!prefs.contains(target) && prefs.contains(key))
+                    edit.putInt(target, prefs.getInt(key, if (key == BLUR) 0 else 30))
+            }
+        }
+        edit.apply()
+    }
+
+    @JvmStatic
+    fun importGallery(fragment: Fragment, uri: Uri, answering: Boolean, finished: Runnable) {
         val context = fragment.requireContext().applicationContext
         fragment.lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     val bitmap = decode(ImageDecoder.createSource(context.contentResolver, uri), MAX_SIZE)
                     try {
-                        val file = galleryFile(context)
+                        val file = galleryFile(context, answering)
                         val stream = file.startWrite()
                         try {
                             check(bitmap.compress(Bitmap.CompressFormat.JPEG, 92, stream))
@@ -84,8 +109,9 @@ object CallWallpaperStore {
                             throw error
                         }
                         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-                        preferences.edit().putString(SOURCE, "gallery")
-                            .putLong(REVISION, preferences.getLong(REVISION, 0L) + 1L).apply()
+                        val revisionKey = screenKey(answering, REVISION)
+                        preferences.edit().putString(screenKey(answering, SOURCE), "gallery")
+                            .putLong(revisionKey, preferences.getLong(revisionKey, 0L) + 1L).apply()
                     } finally {
                         bitmap.recycle()
                     }
@@ -105,12 +131,12 @@ private data class WallpaperConfig(
     val custom: Boolean, val source: String, val blur: Int, val dim: Int, val revision: Long
 )
 
-private fun readConfig(prefs: SharedPreferences) = WallpaperConfig(
-    prefs.getString(MODE, "default") == "custom",
-    prefs.getString(SOURCE, "0") ?: "0",
-    prefs.getInt(BLUR, 0).coerceIn(0, 100),
-    prefs.getInt(DIM, 30).coerceIn(0, 100),
-    prefs.getLong(REVISION, 0L)
+private fun readConfig(prefs: SharedPreferences, answering: Boolean) = WallpaperConfig(
+    prefs.getString(screenKey(answering, MODE), prefs.getString(MODE, "default")) == "custom",
+    prefs.getString(screenKey(answering, SOURCE), prefs.getString(SOURCE, "0")) ?: "0",
+    prefs.getInt(screenKey(answering, BLUR), prefs.getInt(BLUR, 0)).coerceIn(0, 100),
+    prefs.getInt(screenKey(answering, DIM), prefs.getInt(DIM, 30)).coerceIn(0, 100),
+    prefs.getLong(screenKey(answering, REVISION), 0L)
 )
 
 private data class WallpaperImage(val bitmap: ImageBitmap, val luminance: Float)
@@ -119,10 +145,12 @@ private fun loadBuiltIn(context: Context, index: Int, maxSize: Int): Bitmap =
     decode(ImageDecoder.createSource(context.resources,
         builtInWallpapers.getOrElse(index) { builtInWallpapers[0] }), maxSize)
 
-private fun readWallpaper(context: Context, source: String): WallpaperImage? {
+private fun readWallpaper(context: Context, source: String, answering: Boolean, revision: Long): WallpaperImage? {
     val bitmap = try {
         if (source == "gallery") {
-            galleryFile(context).openRead().use { BitmapFactory.decodeStream(it) }
+            // The shared legacy image is read-only fallback until this screen is replaced.
+            val file = if (revision == 0L) legacyGalleryFile(context) else galleryFile(context, answering)
+            file.openRead().use { BitmapFactory.decodeStream(it) }
                 ?: loadBuiltIn(context, 0, MAX_SIZE)
         } else loadBuiltIn(context, source.toIntOrNull() ?: 0, MAX_SIZE)
     } catch (_: Exception) {
@@ -143,25 +171,25 @@ internal data class CallWallpaperState(
 )
 
 @Composable
-internal fun rememberCallWallpaper(): CallWallpaperState {
+internal fun rememberCallWallpaper(answering: Boolean): CallWallpaperState {
     val context = LocalContext.current.applicationContext
     val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
-    var config by remember(prefs) { mutableStateOf(readConfig(prefs)) }
-    DisposableEffect(prefs) {
+    var config by remember(prefs, answering) { mutableStateOf(readConfig(prefs, answering)) }
+    DisposableEffect(prefs, answering) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == MODE || key == SOURCE || key == BLUR || key == DIM || key == REVISION)
-                config = readConfig(prefs)
+            if (key == null || key.startsWith(prefix(answering)))
+                config = readConfig(prefs, answering)
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
-        config = readConfig(prefs)
+        config = readConfig(prefs, answering)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val custom = config.custom
     val source = config.source
     val revision = config.revision
-    var image by remember(context, custom, source, revision) { mutableStateOf<WallpaperImage?>(null) }
-    LaunchedEffect(context, custom, source, revision) {
-        if (custom) image = withContext(Dispatchers.IO) { readWallpaper(context, source) }
+    var image by remember(context, answering, custom, source, revision) { mutableStateOf<WallpaperImage?>(null) }
+    LaunchedEffect(context, answering, custom, source, revision) {
+        if (custom) image = withContext(Dispatchers.IO) { readWallpaper(context, source, answering, revision) }
     }
     val remaining = 1f - config.dim / 100f
     val foreground = image?.let {
@@ -179,7 +207,7 @@ internal fun CustomCallWallpaper(state: CallWallpaperState, modifier: Modifier =
             Image(image, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer { renderEffect = effect })
         }
-        if (state.dim > 0) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.dim / 100f)))
+        if (state.image != null && state.dim > 0) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.dim / 100f)))
     }
 }
 
