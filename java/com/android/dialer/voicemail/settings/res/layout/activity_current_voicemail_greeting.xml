@@ -34,7 +34,7 @@
   <View
       android:layout_width="match_parent"
       android:layout_height="1dp"
-      android:background="@color/dialer_divider_line_color"
+      android:background="@android:color/transparent"
       />
 
   <!-- Change Greeting Panel -->
@@ -43,6 +43,9 @@
       android:layout_height="72dp"
       android:layout_marginTop="8dp"
       android:layout_marginBottom="7dp"
+      android:layout_marginStart="12dp"
+      android:layout_marginEnd="12dp"
+      android:background="@drawable/dialer_expressive_secondary_card"
       android:orientation="horizontal"
       android:visibility="visible">
 
@@ -54,7 +57,7 @@
         android:layout_height="40dp"
         android:layout_marginStart="16dp"
         android:layout_gravity="center_vertical"
-        android:background="?android:attr/colorBackground"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
         android:foregroundGravity="center_vertical"
         android:scaleType="centerCrop"
         android:src="@drawable/ic_circles_add_googblue_48dp"/>
@@ -73,13 +76,15 @@
   <View
       android:layout_width="match_parent"
       android:layout_height="1dp"
-      android:background="@color/dialer_divider_line_color"
+      android:background="@android:color/transparent"
       />
   <LinearLayout
       android:id="@+id/current_voicemail_greeting_recording_display"
       android:layout_width="match_parent"
       android:layout_height="72dp"
-      android:background="?android:attr/colorBackground"
+      android:background="@drawable/dialer_expressive_secondary_card"
+      android:layout_marginStart="12dp"
+      android:layout_marginEnd="12dp"
       android:orientation="horizontal">
       <!-- Play Button -->
     <ImageButton
@@ -90,7 +95,7 @@
         android:layout_marginStart="16dp"
         android:layout_gravity="center_vertical"
         android:adjustViewBounds="false"
-        android:background="?android:attr/colorBackground"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
         android:cropToPadding="false"
         android:scaleType="centerCrop"
         android:src="@drawable/ic_play_circle_filled_googblue_48dp"/>
@@ -118,6 +123,6 @@
   <View
       android:layout_width="match_parent"
       android:layout_height="1dp"
-      android:background="@color/dialer_divider_line_color"
+      android:background="@android:color/transparent"
       />
 </LinearLayout>
