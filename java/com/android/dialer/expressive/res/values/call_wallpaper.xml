@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_wallpaper_title">Call screen wallpaper</string>
+    <string name="call_wallpaper_source_title">Wallpaper selection</string>
+    <string name="call_wallpaper_blur_title">Wallpaper blur</string>
+    <string name="call_wallpaper_dim_title">Wallpaper dim</string>
+    <string name="call_wallpaper_reset_title">Reset customization</string>
+    <string name="call_wallpaper_reset_summary">Restore the first built-in wallpaper, 0% blur and 30% dim.</string>
+    <string name="call_wallpaper_import_failed">Could not save the selected wallpaper.</string>
+    <string name="call_wallpaper_default">Default</string>
+    <string name="call_wallpaper_custom">Custom</string>
+    <string name="call_wallpaper_builtin_1">Built-in wallpaper 1</string>
+    <string name="call_wallpaper_builtin_2">Built-in wallpaper 2</string>
+    <string name="call_wallpaper_builtin_3">Built-in wallpaper 3</string>
+    <string name="call_wallpaper_builtin_4">Built-in wallpaper 4</string>
+    <string name="call_wallpaper_builtin_5">Built-in wallpaper 5</string>
+    <string name="call_wallpaper_builtin_6">Built-in wallpaper 6</string>
+    <string name="call_wallpaper_gallery">Choose from gallery</string>
+    <string-array name="call_wallpaper_mode_entries">
+        <item>@string/call_wallpaper_default</item>
+        <item>@string/call_wallpaper_custom</item>
+    </string-array>
+    <string-array name="call_wallpaper_mode_values" translatable="false">
+        <item>default</item>
+        <item>custom</item>
+    </string-array>
+    <string-array name="call_wallpaper_source_entries">
+        <item>@string/call_wallpaper_builtin_1</item>
+        <item>@string/call_wallpaper_builtin_2</item>
+        <item>@string/call_wallpaper_builtin_3</item>
+        <item>@string/call_wallpaper_builtin_4</item>
+        <item>@string/call_wallpaper_builtin_5</item>
+        <item>@string/call_wallpaper_builtin_6</item>
+        <item>@string/call_wallpaper_gallery</item>
+    </string-array>
+    <string-array name="call_wallpaper_source_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>gallery</item>
+    </string-array>
+</resources>

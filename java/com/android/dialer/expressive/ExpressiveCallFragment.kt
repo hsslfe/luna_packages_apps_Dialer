@@ -212,19 +212,22 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
         }
         val photo = callerPhoto ?: contactPhoto
         val fallbackPhotoResId = primaryInfoState.fallbackPhotoResId()
+        val wallpaper = rememberCallWallpaper()
+        val wallpaperForeground = if (wallpaper.custom) wallpaper.foreground else null
         val hyperOsForeground = if (hyperOs) rememberHyperOsForeground(photo, fallbackPhotoResId != 0)
             else MaterialTheme.colorScheme.onSurface
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = if (hyperOs) hyperOsForeground
+            contentColor = wallpaperForeground ?: if (hyperOs) hyperOsForeground
                 else MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxSize()) {
-                if (hyperOs) HyperOsCallerBackground(photo, Modifier.fillMaxSize(), fallbackPhotoResId)
+                if (wallpaper.custom) CustomCallWallpaper(wallpaper, Modifier.fillMaxSize())
+                else if (hyperOs) HyperOsCallerBackground(photo, Modifier.fillMaxSize(), fallbackPhotoResId)
                 else if (fullScreenCaller) CallerPortrait(photo, Modifier.fillMaxSize(), fallbackPhotoResId,
                     if (callerSpamWarning && primaryInfoState.isSpam()) CarrierCallIdentity.SPAM_CONFIRMED
                     else if (callerSpamWarning)
                         primaryInfoState.carrierSpamStatus()
                     else CarrierCallIdentity.SPAM_UNKNOWN)
-                if (callerSpamWarning && !fullScreenCaller) {
+                if (callerSpamWarning && (wallpaper.custom || !fullScreenCaller)) {
                     CarrierSpamWarningOverlay(
                         if (primaryInfoState.isSpam()) CarrierCallIdentity.SPAM_CONFIRMED
                         else primaryInfoState.carrierSpamStatus(), Modifier.fillMaxSize())
@@ -260,7 +263,7 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
                                 }
                                 if (!fullScreenCaller) {
                                     Spacer(Modifier.height(20.dp))
-                                    CallerNameAndNumber(name, number, compactIdentity)
+                                    CallerNameAndNumber(name, number, compactIdentity, wallpaperForeground = wallpaperForeground)
                                     Spacer(Modifier.height(16.dp))
                                     CallStatus()
                                 }
@@ -274,7 +277,7 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
                                     HyperOsCallerAvatar(photo, Modifier.size(if (compactIdentity) 64.dp else 76.dp), fallbackPhotoResId)
                                     Spacer(Modifier.height(14.dp))
                                 }
-                                CallerNameAndNumber(name, number, compactIdentity, hyperOs)
+                                CallerNameAndNumber(name, number, compactIdentity, hyperOs, wallpaperForeground)
                                 if (hyperOs) primaryInfoState.location()?.takeIf { it.isNotBlank() }?.let {
                                     Text(it, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.bodyLarge,
                                         color = LocalContentColor.current.copy(alpha = .76f))
@@ -514,7 +517,10 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
             })
     }
     @Composable
-    private fun CallerNameAndNumber(name: String, number: String, compact: Boolean, hyperOs: Boolean = false) {
+    private fun CallerNameAndNumber(
+        name: String, number: String, compact: Boolean, hyperOs: Boolean = false,
+        wallpaperForeground: Color? = null
+    ) {
         val context = LocalContext.current
         val preferences = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
         var hideSavedNumber by remember(preferences) {
@@ -540,7 +546,8 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
         if (number.isNotBlank() && name != number && !(hideSavedNumber && primaryInfoState.isLocalContact()))
             Text(number, Modifier.fillMaxWidth().padding(top = 8.dp),
             style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
-            color = if (hyperOs) LocalContentColor.current.copy(alpha = .76f) else MaterialTheme.colorScheme.onSurfaceVariant)
+            color = wallpaperForeground ?: if (hyperOs) LocalContentColor.current.copy(alpha = .76f)
+                else MaterialTheme.colorScheme.onSurfaceVariant)
     }
     @Composable
     protected open fun AnswerActions() {}

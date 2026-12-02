@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -82,7 +83,9 @@ abstract class ExpressivePreferenceFragment : PreferenceFragmentCompat() {
                                 start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
                                 itemsIndexed(entries) { index, pref ->
                                     if (pref is PreferenceCategory) SectionLabel(pref.title?.toString().orEmpty())
-                                    else PreferenceRow(
+                                    else if (pref is SeekBarPreference && pref.key in setOf("call_wallpaper_blur", "call_wallpaper_dim")) {
+                                        WallpaperSliderRow(pref, revision) { revision++ }
+                                    } else PreferenceRow(
                                         title = pref.title?.toString().orEmpty(),
                                         summary = pref.summary?.toString().orEmpty(),
                                         enabled = pref.isEnabled,
@@ -147,6 +150,35 @@ abstract class ExpressivePreferenceFragment : PreferenceFragmentCompat() {
 }
 
 @Composable
+private fun WallpaperSliderRow(pref: SeekBarPreference, revision: Int, changed: () -> Unit) {
+    var value by remember(pref, revision, pref.value) { mutableFloatStateOf(pref.value.toFloat()) }
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(pref.title?.toString().orEmpty(), Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMediumEmphasized)
+                Text("${value.toInt()}%", style = MaterialTheme.typography.labelLarge)
+            }
+            Slider(value = value, onValueChange = { value = it },
+                onValueChangeFinished = {
+                    val newValue = value.toInt().coerceIn(0, 100)
+                    if (pref.callChangeListener(newValue)) pref.value = newValue
+                    value = pref.value.toFloat()
+                    changed()
+                },
+                valueRange = 0f..100f, enabled = pref.isEnabled,
+                modifier = Modifier.fillMaxWidth().semantics {
+                    contentDescription = pref.title?.toString().orEmpty()
+                })
+        }
+    }
+}
+
+@Composable
 private fun PreferenceRow(
     title: String, summary: String, enabled: Boolean, selectable: Boolean,
     checked: Boolean?, symbol: DialerSymbol, icon: Drawable?, first: Boolean, last: Boolean, onClick: () -> Unit
@@ -197,7 +229,7 @@ private fun preferenceSymbol(pref: Preference): DialerSymbol {
     val action = pref.intent?.action.orEmpty()
     val key = pref.key.orEmpty()
     return when {
-        route == "DisplayOptionsSettingsFragment" || key.contains("photo") -> DialerSymbol.Photo
+        route == "DisplayOptionsSettingsFragment" || key.contains("photo") || key.startsWith("call_wallpaper_") -> DialerSymbol.Photo
         route == "SoundSettingsFragment" -> DialerSymbol.Speaker
         route == "CallHistoryBackupFragment" -> DialerSymbol.History
         key == "call_statistics" -> DialerSymbol.History
@@ -264,6 +296,11 @@ private fun PreferenceDialog(pref: Preference, dismiss: () -> Unit, changed: () 
                                 }).padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected, onClick = null)
+                                if (pref.key == "call_wallpaper_source") {
+                                    pref.entryValues[index].toString().toIntOrNull()?.let { wallpaperIndex ->
+                                        CallWallpaperThumbnail(wallpaperIndex, Modifier.padding(start = 8.dp).size(44.dp, 60.dp))
+                                    }
+                                }
                                 Text(pref.entries[index].toString(), Modifier.weight(1f).padding(start = 16.dp),
                                     style = if (selected) MaterialTheme.typography.bodyLargeEmphasized
                                         else MaterialTheme.typography.bodyLarge,
