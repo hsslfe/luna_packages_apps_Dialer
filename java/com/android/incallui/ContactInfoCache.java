@@ -84,6 +84,67 @@ public class ContactInfoCache implements OnImageLoadCompleteListener {
   private static final String TAG = ContactInfoCache.class.getSimpleName();
   private static final int TOKEN_UPDATE_PHOTO_FOR_CALL_STATE = 0;
   private static ContactInfoCache cache = null;
+  // The main Dialer and InCallUI share a process. Carry one short-lived, local
+  // contact identity across the outgoing call handoff without querying on the UI thread.
+  private static final long OUTGOING_NAME_TTL_MILLIS = 60_000;
+  @Nullable private static OutgoingName outgoingName;
+
+  private static final class OutgoingName {
+    final String number;
+    final String countryIso;
+    final String name;
+    final long expiresAt = SystemClock.elapsedRealtime() + OUTGOING_NAME_TTL_MILLIS;
+    @Nullable String callId;
+
+    OutgoingName(String number, String countryIso, String name) {
+      this.number = number;
+      this.countryIso = countryIso;
+      this.name = name;
+    }
+  }
+
+  /** A display-only hint from the currently loaded local contacts, never a contact lookup result. */
+  @MainThread
+  public static void rememberOutgoingContact(
+      String number, String countryIso, @Nullable String name) {
+    outgoingName = TextUtils.isEmpty(number) || TextUtils.isEmpty(name)
+        ? null : new OutgoingName(number, countryIso, name);
+  }
+
+  private static String outgoingNumberKey(String number, String countryIso) {
+    if (TextUtils.isEmpty(number)) return "";
+    if (PhoneNumberUtils.isUriNumber(number)) return number;
+    String network = PhoneNumberUtils.normalizeNumber(PhoneNumberUtils.extractNetworkPortion(number));
+    if (TextUtils.isEmpty(network)) return "";
+    String e164 = PhoneNumberUtils.formatNumberToE164(network, countryIso);
+    return (e164 == null ? network : e164) + PhoneNumberUtils.extractPostDialPortion(number);
+  }
+
+  @MainThread
+  private static void seedOutgoingName(Context context, DialerCall call, ContactCacheEntry entry) {
+    OutgoingName hint = outgoingName;
+    if (hint == null) return;
+    if (SystemClock.elapsedRealtime() >= hint.expiresAt) {
+      outgoingName = null;
+      return;
+    }
+    if (!call.isOutgoing() || call.isIncoming() || call.isConferenceCall()
+        || call.getNumberPresentation() != TelecomManager.PRESENTATION_ALLOWED
+        || !PermissionsUtil.hasContactsReadPermissions(context)
+        || !entry.localIdentityPending || entry.isEmergencyNumber || entry.isVoicemailNumber
+        || call.isEmergencyCall() || call.isVoiceMailNumber()
+        || !TextUtils.isEmpty(entry.namePrimary) || !TextUtils.isEmpty(entry.nameAlternative)
+        || (hint.callId != null && !TextUtils.equals(hint.callId, call.getId()))) {
+      return;
+    }
+    String expected = outgoingNumberKey(hint.number, hint.countryIso);
+    if (TextUtils.isEmpty(expected)
+        || !TextUtils.equals(expected, outgoingNumberKey(call.getNumber(), hint.countryIso))) {
+      return;
+    }
+    hint.callId = call.getId();
+    entry.namePrimary = hint.name;
+  }
   private final Context context;
   private final PhoneNumberService phoneNumberService;
   // Cache info map needs to be thread-safe since it could be modified by both main thread and
@@ -147,12 +208,31 @@ public class ContactInfoCache implements OnImageLoadCompleteListener {
   }
 
   static ContactCacheEntry buildCacheEntryFromCall(Context context, DialerCall call) {
+    final ContactInfoCache cache = getInstance(context);
+    final ContactCacheEntry existing = cache.infoMap.get(call.getId());
+    if (existing != null && !cache.needForceQuery(call, existing)) {
+      return existing;
+    }
     final ContactCacheEntry entry = new ContactCacheEntry();
 
     // TODO: get rid of caller info.
     final CallerInfo info = CallerInfoUtils.buildCallerInfo(context, call);
     ContactInfoCache.populateCacheEntry(context, info, entry, info.numberPresentation);
+    entry.localIdentityPending = canAwaitLocalIdentity(context, info);
+    seedOutgoingName(context, call, entry);
     return entry;
+  }
+
+  /** Only defer a number-only identity when a local lookup can actually run. */
+  private static boolean canAwaitLocalIdentity(Context context, CallerInfo info) {
+    return info.numberPresentation == TelecomManager.PRESENTATION_ALLOWED
+        && !info.contactExists
+        && !info.isEmergencyNumber()
+        && !info.isVoiceMailNumber()
+        && !TextUtils.isEmpty(info.phoneNumber)
+        && TextUtils.isEmpty(info.name)
+        && TextUtils.isEmpty(info.cnapName)
+        && PermissionsUtil.hasContactsReadPermissions(context);
   }
 
   /** Populate a cache entry from a call (which got converted into a caller info). */
@@ -465,6 +545,7 @@ public class ContactInfoCache implements OnImageLoadCompleteListener {
     } else {
       infoMap.put(callId, initialCacheEntry);
     }
+    seedOutgoingName(context, call, initialCacheEntry);
     sendInfoNotifications(callId, initialCacheEntry);
 
     if (callerInfo.numberPresentation != TelecomManager.PRESENTATION_ALLOWED
@@ -513,6 +594,7 @@ public class ContactInfoCache implements OnImageLoadCompleteListener {
 
     // We always replace the entry. The only exception is the same photo case.
     ContactCacheEntry cacheEntry = buildEntry(context, callerInfo, presentationMode);
+    cacheEntry.localIdentityPending = !didLocalLookup && canAwaitLocalIdentity(context, callerInfo);
     stampQuery(cacheEntry, queryToken);
 
     if (didLocalLookup) {
@@ -759,6 +841,8 @@ public class ContactInfoCache implements OnImageLoadCompleteListener {
     // Note in cache entry whether this is a pending async loading action to know whether to
     // wait for its callback or not.
     boolean hasPendingQuery;
+    // Independent of photo and remote caller-ID loading. Cleared by the local result.
+    boolean localIdentityPending;
     /** Either a display photo or a thumbnail URI. */
     Uri displayPhotoUri;
 

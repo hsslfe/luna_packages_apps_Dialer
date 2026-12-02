@@ -201,6 +201,13 @@ class ExpressiveMainActivityPeer(private val activity: MainActivity) : MainActiv
             sipTarget = number.trim()
             return
         }
+        // The repository indexes names off the UI thread while loading contacts.
+        // Do not use historical call log names as authoritative contact identity.
+        val country = data.contactCountryIso
+        val name = if (data.contactsAllowed && repository.has(Manifest.permission.READ_CONTACTS)) {
+            data.contactNamesByNumber[recentNumberKey(number, country)]
+        } else null
+        com.android.incallui.ContactInfoCache.rememberOutgoingContact(number, country, name)
         PreCall.start(activity, CallIntentBuilder(number, CallInitiationType.Type.DIALPAD).setIsVideoCall(video))
     }
     private fun voicemail() {

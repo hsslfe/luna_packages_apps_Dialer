@@ -41,6 +41,8 @@ public abstract class PrimaryInfo {
   public abstract String name();
 
   public abstract boolean nameIsNumber();
+
+  public abstract boolean identityPending();
   // This is from contacts and shows the type of number. For example, "Mobile".
   @Nullable
   public abstract String label();
@@ -89,6 +91,7 @@ public abstract class PrimaryInfo {
 
   public static Builder builder() {
     return new AutoValue_PrimaryInfo.Builder()
+        .setIdentityPending(false)
         .setFallbackPhotoResId(0)
         .setCarrierSpamStatus(CarrierCallIdentity.SPAM_UNKNOWN)
         .setCallerVerificationStatus(CarrierCallIdentity.VERIFICATION_UNKNOWN);
@@ -102,6 +105,8 @@ public abstract class PrimaryInfo {
     public abstract Builder setName(String name);
 
     public abstract Builder setNameIsNumber(boolean nameIsNumber);
+
+    public abstract Builder setIdentityPending(boolean pending);
 
     public abstract Builder setLabel(String label);
 

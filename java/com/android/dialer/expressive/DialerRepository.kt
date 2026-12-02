@@ -42,7 +42,9 @@ data class Person(val id: Long, val lookupKey: String, val name: String, val num
 }
 data class DialerData(val people: List<Person> = emptyList(), val calls: List<RecentCall> = emptyList(),
     val contactsAllowed: Boolean = false, val callsAllowed: Boolean = false,
-    val recentGroups: List<RecentCallGroup> = groupConsecutiveCalls(calls))
+    val recentGroups: List<RecentCallGroup> = groupConsecutiveCalls(calls),
+    val contactNamesByNumber: Map<String, String> = emptyMap(),
+    val contactCountryIso: String = "")
 internal data class NumberBlockState(val blocked: Boolean, val available: Boolean)
 
 class DialerRepository(private val context: Context) {
@@ -58,6 +60,7 @@ class DialerRepository(private val context: Context) {
             ?: Locale.getDefault().country).uppercase(Locale.ROOT)
         val numberKeys = mutableMapOf<String, String>()
         val contactNames = mutableMapOf<String, String>()
+        val ambiguousNames = mutableSetOf<String>()
         val simNumbers = mutableMapOf<PhoneAccountHandle, Int?>()
         if (contactsAllowed) context.contentResolver.query(Phone.CONTENT_URI,
             arrayOf(Phone.CONTACT_ID, Phone.LOOKUP_KEY, Phone.DISPLAY_NAME_PRIMARY, Phone.NUMBER,
@@ -70,8 +73,14 @@ class DialerRepository(private val context: Context) {
                 val contactId = cursor.getLong(0)
                 val numberKey = recentNumberKey(number, country).ifBlank { number }
                 val name = cursor.getString(2).orEmpty()
-                if (numberKey.isNotBlank() && name.isNotBlank()) {
-                    contactNames.putIfAbsent(numberKey, name)
+                if (numberKey.isNotBlank() && name.isNotBlank() && name != number &&
+                    numberKey !in ambiguousNames) {
+                    val previous = contactNames[numberKey]
+                    if (previous == null || previous == name) contactNames[numberKey] = name
+                    else {
+                        contactNames.remove(numberKey)
+                        ambiguousNames.add(numberKey)
+                    }
                 }
                 if (!numberKeysByContact.getOrPut(contactId) { mutableSetOf() }.add(numberKey)) continue
                 people += Person(contactId, cursor.getString(1).orEmpty(),
@@ -105,7 +114,8 @@ class DialerRepository(private val context: Context) {
         }
         calls += VoipCallHistory.load(context)
         calls.sortByDescending { it.date }
-        DialerData(people.distinctBy { it.id to it.number }, calls, contactsAllowed, callsAllowed)
+        DialerData(people.distinctBy { it.id to it.number }, calls, contactsAllowed, callsAllowed,
+            contactNamesByNumber = contactNames, contactCountryIso = country)
     }
     private fun resolveSimNumber(account: PhoneAccountHandle): Int? {
         if (!has(Manifest.permission.READ_PHONE_STATE)) return null

@@ -129,7 +129,7 @@ public class TopRow {
   }
 
   private static boolean shouldShowNumber(PrimaryInfo primaryInfo, boolean isIncoming) {
-    if (primaryInfo.nameIsNumber()) {
+    if (primaryInfo.identityPending() || primaryInfo.nameIsNumber()) {
       return false;
     }
     // Don't show number since it's already shown in bottom row of incoming screen if there is no

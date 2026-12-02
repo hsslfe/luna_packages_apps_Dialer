@@ -264,7 +264,7 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
                                 }
                                 if (!fullScreenCaller) {
                                     Spacer(Modifier.height(20.dp))
-                                    CallerNameAndNumber(name, number, compactIdentity, wallpaperForeground = wallpaperForeground)
+                                    CallerNameAndNumber(name, if (primaryInfoState.identityPending()) "" else number, compactIdentity, wallpaperForeground = wallpaperForeground)
                                     Spacer(Modifier.height(16.dp))
                                     CallStatus()
                                 }
@@ -278,7 +278,7 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
                                     HyperOsCallerAvatar(photo, Modifier.size(if (compactIdentity) 64.dp else 76.dp), fallbackPhotoResId)
                                     Spacer(Modifier.height(14.dp))
                                 }
-                                CallerNameAndNumber(name, number, compactIdentity, hyperOs, wallpaperForeground)
+                                CallerNameAndNumber(name, if (primaryInfoState.identityPending()) "" else number, compactIdentity, hyperOs, wallpaperForeground)
                                 if (hyperOs) primaryInfoState.location()?.takeIf { it.isNotBlank() }?.let {
                                     Text(it, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.bodyLarge,
                                         color = LocalContentColor.current.copy(alpha = .76f))
