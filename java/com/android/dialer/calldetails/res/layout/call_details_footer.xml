@@ -19,18 +19,22 @@
   android:id="@+id/footer_container"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:orientation="vertical">
+  android:orientation="vertical"
+  android:paddingStart="12dp"
+  android:paddingEnd="12dp"
+  android:paddingBottom="12dp">
 
   <View
       android:layout_width="match_parent"
       android:layout_height="1dp"
       android:layout_marginTop="@dimen/ec_divider_top_bottom_margin"
       android:layout_marginBottom="@dimen/ec_divider_top_bottom_margin"
-      android:background="@color/dialer_divider_line_color"/>
+      android:background="@android:color/transparent"/>
 
   <TextView
       android:id="@+id/call_detail_action_copy"
       style="@style/CallDetailsActionItemStyle"
+      android:layout_marginBottom="6dp"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:tint="?colorIcon"
@@ -40,6 +44,7 @@
   <TextView
       android:id="@+id/call_detail_action_edit_before_call"
       style="@style/CallDetailsActionItemStyle"
+      android:layout_marginBottom="6dp"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:tint="?colorIcon"
@@ -50,6 +55,7 @@
   <TextView
       android:id="@+id/call_detail_action_report_caller_id"
       style="@style/CallDetailsActionItemStyle"
+      android:layout_marginBottom="6dp"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:text="@string/call_details_report_call_id"
@@ -60,6 +66,7 @@
   <TextView
       android:id="@+id/call_detail_action_delete"
       style="@style/CallDetailsActionItemStyle"
+      android:layout_marginBottom="6dp"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:tint="?colorIcon"
