@@ -176,4 +176,5 @@
   <!-- Text for button to accept RTT request. [CHAR LIMIT=20] -->
   <string name="rtt_button_accept_request">Join RTT</string>
 
+    <string name="identifying_caller">Identifying caller…</string>
 </resources>

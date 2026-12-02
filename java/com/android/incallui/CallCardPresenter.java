@@ -101,7 +101,6 @@ public class CallCardPresenter
 
   private final Context context;
   private final Handler handler = new Handler(Looper.getMainLooper());
-
   private DialerCall primary;
   private String primaryNumber;
   private DialerCall secondary;
@@ -660,6 +659,7 @@ public class CallCardPresenter
               .setNumber(number)
               .setName(primary.updateNameIfRestricted(name))
               .setNameIsNumber(nameIsNumber)
+              .setIdentityPending(false)
               .setLocation(
                   shouldShowLocationAsLabel(nameIsNumber, primaryContactInfo.shouldShowLocation)
                       ? primaryContactInfo.location
