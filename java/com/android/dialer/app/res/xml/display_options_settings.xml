@@ -62,6 +62,74 @@
       android:entryValues="@array/caller_screen_style_values"
       app:iconSpaceReserved="false"/>
 
+  <SwitchPreferenceCompat
+      android:key="rounded_call_screen_controls"
+      android:title="@string/rounded_call_screen_controls_title"
+      android:summary="@string/rounded_call_screen_controls_summary"
+      android:defaultValue="false"
+      app:iconSpaceReserved="false"/>
+
+  <SwitchPreferenceCompat
+      android:key="hide_call_status_bar"
+      android:title="@string/hide_call_status_bar_title"
+      android:summary="@string/hide_call_status_bar_summary"
+      android:defaultValue="true"
+      app:iconSpaceReserved="false"/>
+
+  <SwitchPreferenceCompat
+      android:key="compact_floating_bar"
+      android:title="@string/compact_floating_bar_title"
+      android:summary="@string/compact_floating_bar_summary"
+      android:defaultValue="false"
+      app:iconSpaceReserved="false"/>
+
+  <MultiSelectListPreference
+      android:key="hidden_nav_items"
+      android:title="@string/hidden_nav_items_title"
+      android:dialogTitle="@string/hidden_nav_items_title"
+      android:summary="@string/hidden_nav_items_summary"
+      android:entries="@array/nav_item_entries"
+      android:entryValues="@array/nav_item_values"
+      app:iconSpaceReserved="false"/>
+
+  <SwitchPreferenceCompat
+      android:key="bottom_dialpad_backspace"
+      android:title="@string/expressive_bottom_dialpad_backspace"
+      android:summary="@string/expressive_bottom_dialpad_backspace_summary"
+      android:defaultValue="true"
+      app:iconSpaceReserved="false"/>
+
+  <SwitchPreferenceCompat
+      android:key="hide_keyboard_on_scroll"
+      android:title="@string/hide_keyboard_on_scroll_title"
+      android:summary="@string/hide_keyboard_on_scroll_summary"
+      android:defaultValue="true"
+      app:iconSpaceReserved="false"/>
+
+  <SwitchPreferenceCompat
+      android:key="hide_saved_contact_number"
+      android:title="@string/expressive_hide_saved_contact_number"
+      android:summary="@string/expressive_hide_saved_contact_number_summary"
+      android:defaultValue="false"
+      app:iconSpaceReserved="false"/>
+
+  <SwitchPreferenceCompat
+      android:key="caller_screen_spam_warning"
+      android:title="@string/expressive_caller_screen_spam_warning"
+      android:summary="@string/expressive_caller_screen_spam_warning_summary"
+      android:defaultValue="true"
+      app:iconSpaceReserved="false"/>
+
+  <ListPreference
+      android:dialogTitle="@string/expressive_incoming_call_style"
+      android:key="incoming_call_style"
+      android:title="@string/expressive_incoming_call_style"
+      android:summary="@string/expressive_incoming_call_style_summary"
+      android:entries="@array/expressive_incoming_call_style_entries"
+      android:entryValues="@array/expressive_incoming_call_style_values"
+      android:defaultValue="default"
+      app:iconSpaceReserved="false"/>
+
   <ListPreference
       android:key="call_wallpaper_answer_mode"
       android:title="@string/call_wallpaper_answer_title"
@@ -144,74 +212,6 @@
       android:key="call_wallpaper_incall_reset"
       android:title="@string/call_wallpaper_reset_title"
       android:summary="@string/call_wallpaper_reset_summary"
-      app:iconSpaceReserved="false"/>
-
-  <SwitchPreferenceCompat
-      android:key="rounded_call_screen_controls"
-      android:title="@string/rounded_call_screen_controls_title"
-      android:summary="@string/rounded_call_screen_controls_summary"
-      android:defaultValue="false"
-      app:iconSpaceReserved="false"/>
-
-  <SwitchPreferenceCompat
-      android:key="hide_call_status_bar"
-      android:title="@string/hide_call_status_bar_title"
-      android:summary="@string/hide_call_status_bar_summary"
-      android:defaultValue="true"
-      app:iconSpaceReserved="false"/>
-
-  <SwitchPreferenceCompat
-      android:key="compact_floating_bar"
-      android:title="@string/compact_floating_bar_title"
-      android:summary="@string/compact_floating_bar_summary"
-      android:defaultValue="false"
-      app:iconSpaceReserved="false"/>
-
-  <MultiSelectListPreference
-      android:key="hidden_nav_items"
-      android:title="@string/hidden_nav_items_title"
-      android:dialogTitle="@string/hidden_nav_items_title"
-      android:summary="@string/hidden_nav_items_summary"
-      android:entries="@array/nav_item_entries"
-      android:entryValues="@array/nav_item_values"
-      app:iconSpaceReserved="false"/>
-
-  <SwitchPreferenceCompat
-      android:key="bottom_dialpad_backspace"
-      android:title="@string/expressive_bottom_dialpad_backspace"
-      android:summary="@string/expressive_bottom_dialpad_backspace_summary"
-      android:defaultValue="true"
-      app:iconSpaceReserved="false"/>
-
-  <SwitchPreferenceCompat
-      android:key="hide_keyboard_on_scroll"
-      android:title="@string/hide_keyboard_on_scroll_title"
-      android:summary="@string/hide_keyboard_on_scroll_summary"
-      android:defaultValue="true"
-      app:iconSpaceReserved="false"/>
-
-  <SwitchPreferenceCompat
-      android:key="hide_saved_contact_number"
-      android:title="@string/expressive_hide_saved_contact_number"
-      android:summary="@string/expressive_hide_saved_contact_number_summary"
-      android:defaultValue="false"
-      app:iconSpaceReserved="false"/>
-
-  <SwitchPreferenceCompat
-      android:key="caller_screen_spam_warning"
-      android:title="@string/expressive_caller_screen_spam_warning"
-      android:summary="@string/expressive_caller_screen_spam_warning_summary"
-      android:defaultValue="true"
-      app:iconSpaceReserved="false"/>
-
-  <ListPreference
-      android:dialogTitle="@string/expressive_incoming_call_style"
-      android:key="incoming_call_style"
-      android:title="@string/expressive_incoming_call_style"
-      android:summary="@string/expressive_incoming_call_style_summary"
-      android:entries="@array/expressive_incoming_call_style_entries"
-      android:entryValues="@array/expressive_incoming_call_style_values"
-      android:defaultValue="default"
       app:iconSpaceReserved="false"/>
 
 </PreferenceScreen>
