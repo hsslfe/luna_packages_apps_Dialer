@@ -1240,6 +1240,21 @@ public class InCallActivity extends TransactionSafeFragmentActivity
     // Only video call ui allows orientation change.
     setAllowOrientationChange(shouldShowVideoUi.shouldShow);
 
+    // A voice call has its own DTMF keypad and must not resize while the previous
+    // activity's search keyboard is being dismissed. Keep the original resize
+    // behavior for answer, video and RTT screens (RTT needs the software keyboard).
+    boolean showVoiceUi =
+        !shouldShowAnswerUi.shouldShow && !shouldShowVideoUi.shouldShow && !shouldShowRttUi.shouldShow;
+    int adjustment =
+        showVoiceUi
+            ? WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+            : WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+    int softInputMode = getWindow().getAttributes().softInputMode;
+    if ((softInputMode & WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST) != adjustment) {
+      getWindow().setSoftInputMode(
+          (softInputMode & ~WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST) | adjustment);
+    }
+
     FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
     boolean didChange;
     if (shouldShowAnswerUi.shouldShow) {

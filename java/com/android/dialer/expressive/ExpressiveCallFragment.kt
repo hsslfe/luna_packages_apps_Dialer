@@ -125,9 +125,16 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
             ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
                 val roundedControls = PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean(ROUNDED_CALL_CONTROLS_KEY, false)
-                findViewById<FrameLayout>(R.id.incall_dialpad_container).updateLayoutParams<FrameLayout.LayoutParams> {
-                    bottomMargin = ((if (roundedControls) 176 else 80) * resources.displayMetrics.density).toInt() +
-                        insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+                val systemBars = WindowInsetsCompat.Type.systemBars()
+                val barInsets = if (answering) insets.getInsets(systemBars)
+                    else insets.getInsetsIgnoringVisibility(systemBars)
+                val margin = ((if (roundedControls) 176 else 80) * resources.displayMetrics.density).toInt() +
+                    barInsets.bottom
+                val dialpadContainer = findViewById<FrameLayout>(R.id.incall_dialpad_container)
+                if ((dialpadContainer.layoutParams as FrameLayout.LayoutParams).bottomMargin != margin) {
+                    dialpadContainer.updateLayoutParams<FrameLayout.LayoutParams> {
+                        bottomMargin = margin
+                    }
                 }
                 insets
             }
@@ -189,6 +196,12 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
         val callerStyle = rememberCallerScreenStyle()
         val hyperOs = callerStyle == CALLER_STYLE_HYPEROS
         val roundedControls = rememberRoundedCallControls()
+        // Voice calls draw edge-to-edge and can hide the status bar after the first
+        // frame. Reserve the same system-bar space even while the bars animate or
+        // are temporarily hidden, so the caller identity never follows that animation.
+        // Keep IME insets excluded for voice calls; answer UI retains its existing behavior.
+        val callInsets = if (answering) WindowInsets.safeDrawing
+            else WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
         LaunchedEffect(roundedControls) { view?.let { ViewCompat.requestApplyInsets(it) } }
         val fullScreenCaller = callerStyle == CALLER_STYLE_FULLSCREEN || hyperOs
         val callerSpamWarning = rememberCallerSpamWarning()
@@ -216,7 +229,7 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
                         if (primaryInfoState.isSpam()) CarrierCallIdentity.SPAM_CONFIRMED
                         else primaryInfoState.carrierSpamStatus(), Modifier.fillMaxSize())
                 }
-                BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = if (answering) 0.dp else if (roundedControls) 168.dp else 88.dp)) {
+                BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(callInsets).padding(bottom = if (answering) 0.dp else if (roundedControls) 168.dp else 88.dp)) {
                     val availableHeight = maxHeight
                     val compactIdentity = dialpad || availableHeight < 520.dp
                     val hyperOsTopInset = if (hyperOs && !compactIdentity)
@@ -460,7 +473,7 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
                             }
                         })
                 }
-                if (!answering) Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
+                if (!answering) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(callInsets)
                     .padding(horizontal = 24.dp).padding(top = 16.dp, bottom = if (roundedControls) 64.dp else 16.dp)) {
                     if (roundedControls) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.Top) {
