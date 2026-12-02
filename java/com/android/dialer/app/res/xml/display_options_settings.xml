@@ -62,6 +62,48 @@
       android:entryValues="@array/caller_screen_style_values"
       app:iconSpaceReserved="false"/>
 
+  <ListPreference
+      android:key="call_wallpaper_mode"
+      android:title="@string/call_wallpaper_title"
+      android:dialogTitle="@string/call_wallpaper_title"
+      android:entries="@array/call_wallpaper_mode_entries"
+      android:entryValues="@array/call_wallpaper_mode_values"
+      android:defaultValue="default"
+      app:iconSpaceReserved="false"/>
+
+  <ListPreference
+      android:key="call_wallpaper_source"
+      android:title="@string/call_wallpaper_source_title"
+      android:dialogTitle="@string/call_wallpaper_source_title"
+      android:entries="@array/call_wallpaper_source_entries"
+      android:entryValues="@array/call_wallpaper_source_values"
+      android:defaultValue="0"
+      app:iconSpaceReserved="false"/>
+
+  <SeekBarPreference
+      android:key="call_wallpaper_blur"
+      android:title="@string/call_wallpaper_blur_title"
+      android:defaultValue="0"
+      android:max="100"
+      app:min="0"
+      app:showSeekBarValue="true"
+      app:iconSpaceReserved="false"/>
+
+  <SeekBarPreference
+      android:key="call_wallpaper_dim"
+      android:title="@string/call_wallpaper_dim_title"
+      android:defaultValue="30"
+      android:max="100"
+      app:min="0"
+      app:showSeekBarValue="true"
+      app:iconSpaceReserved="false"/>
+
+  <Preference
+      android:key="call_wallpaper_reset"
+      android:title="@string/call_wallpaper_reset_title"
+      android:summary="@string/call_wallpaper_reset_summary"
+      app:iconSpaceReserved="false"/>
+
   <SwitchPreferenceCompat
       android:key="rounded_call_screen_controls"
       android:title="@string/rounded_call_screen_controls_title"
