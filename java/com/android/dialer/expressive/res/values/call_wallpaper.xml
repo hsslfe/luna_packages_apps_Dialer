@@ -5,6 +5,8 @@
     <string name="call_wallpaper_answer_summary">Wallpaper while an incoming call is ringing, before answering.</string>
     <string name="call_wallpaper_incall_summary">Wallpaper while dialing or during a connected call.</string>
     <string name="call_wallpaper_source_title">Wallpaper selection</string>
+    <string name="call_wallpaper_default_shading_title">Use default portrait shading</string>
+    <string name="call_wallpaper_default_shading_summary">Apply the default call portrait gradient and crop to this wallpaper.</string>
     <string name="call_wallpaper_blur_title">Wallpaper blur</string>
     <string name="call_wallpaper_dim_title">Wallpaper dim</string>
     <string name="call_wallpaper_reset_title">Reset customization</string>

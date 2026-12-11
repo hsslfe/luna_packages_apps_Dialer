@@ -148,6 +148,13 @@
       android:defaultValue="0"
       app:iconSpaceReserved="false"/>
 
+  <SwitchPreferenceCompat
+      android:key="call_wallpaper_answer_default_shading"
+      android:title="@string/call_wallpaper_default_shading_title"
+      android:summary="@string/call_wallpaper_default_shading_summary"
+      android:defaultValue="false"
+      app:iconSpaceReserved="false"/>
+
   <SeekBarPreference
       android:key="call_wallpaper_answer_blur"
       android:title="@string/call_wallpaper_blur_title"
@@ -188,6 +195,13 @@
       android:entries="@array/call_wallpaper_source_entries"
       android:entryValues="@array/call_wallpaper_source_values"
       android:defaultValue="0"
+      app:iconSpaceReserved="false"/>
+
+  <SwitchPreferenceCompat
+      android:key="call_wallpaper_incall_default_shading"
+      android:title="@string/call_wallpaper_default_shading_title"
+      android:summary="@string/call_wallpaper_default_shading_summary"
+      android:defaultValue="false"
       app:iconSpaceReserved="false"/>
 
   <SeekBarPreference

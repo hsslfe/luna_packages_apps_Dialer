@@ -128,7 +128,8 @@ object CallWallpaperStore {
 }
 
 private data class WallpaperConfig(
-    val custom: Boolean, val source: String, val blur: Int, val dim: Int, val revision: Long
+    val custom: Boolean, val source: String, val blur: Int, val dim: Int, val revision: Long,
+    val defaultShading: Boolean
 )
 
 private fun readConfig(prefs: SharedPreferences, answering: Boolean) = WallpaperConfig(
@@ -136,7 +137,8 @@ private fun readConfig(prefs: SharedPreferences, answering: Boolean) = Wallpaper
     prefs.getString(screenKey(answering, SOURCE), prefs.getString(SOURCE, "0")) ?: "0",
     prefs.getInt(screenKey(answering, BLUR), prefs.getInt(BLUR, 0)).coerceIn(0, 100),
     prefs.getInt(screenKey(answering, DIM), prefs.getInt(DIM, 30)).coerceIn(0, 100),
-    prefs.getLong(screenKey(answering, REVISION), 0L)
+    prefs.getLong(screenKey(answering, REVISION), 0L),
+    prefs.getBoolean(prefix(answering) + "default_shading", false)
 )
 
 private data class WallpaperImage(val bitmap: ImageBitmap, val luminance: Float)
@@ -167,7 +169,8 @@ private fun readWallpaper(context: Context, source: String, answering: Boolean, 
 }
 
 internal data class CallWallpaperState(
-    val custom: Boolean, val image: ImageBitmap?, val blur: Int, val dim: Int, val foreground: Color
+    val custom: Boolean, val image: ImageBitmap?, val blur: Int, val dim: Int,
+    val defaultShading: Boolean, val foreground: Color
 )
 
 @Composable
@@ -195,11 +198,16 @@ internal fun rememberCallWallpaper(answering: Boolean): CallWallpaperState {
     val foreground = image?.let {
         if (it.luminance * remaining * remaining > .179f) Color.Black else Color.White
     } ?: MaterialTheme.colorScheme.onSurface
-    return CallWallpaperState(custom, image?.bitmap, config.blur, config.dim, foreground)
+    return CallWallpaperState(custom, image?.bitmap, config.blur, config.dim, config.defaultShading, foreground)
 }
 
 @Composable
 internal fun CustomCallWallpaper(state: CallWallpaperState, modifier: Modifier = Modifier) {
+    if (state.defaultShading) {
+        if (state.image != null) CallerPortrait(state.image, modifier)
+        else Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow))
+        return
+    }
     val radius = with(LocalDensity.current) { (48.dp * (state.blur / 100f)).toPx() }
     val effect = remember(radius) { if (radius > 0f) BlurEffect(radius, radius, TileMode.Clamp) else null }
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {

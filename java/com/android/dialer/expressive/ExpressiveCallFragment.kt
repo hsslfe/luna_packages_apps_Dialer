@@ -214,8 +214,9 @@ open class ExpressiveCallFragment : Fragment(), InCallScreen, InCallButtonUi, Au
         val photo = callerPhoto ?: contactPhoto
         val fallbackPhotoResId = primaryInfoState.fallbackPhotoResId()
         val wallpaper = rememberCallWallpaper(answering)
-        val wallpaperForeground = if (wallpaper.custom) wallpaper.foreground else null
-        val hyperOsForeground = if (hyperOs) rememberHyperOsForeground(photo, fallbackPhotoResId != 0)
+        val defaultPortrait = wallpaper.custom && wallpaper.defaultShading
+        val wallpaperForeground = if (wallpaper.custom && !defaultPortrait) wallpaper.foreground else null
+        val hyperOsForeground = if (hyperOs && !defaultPortrait) rememberHyperOsForeground(photo, fallbackPhotoResId != 0)
             else MaterialTheme.colorScheme.onSurface
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = wallpaperForeground ?: if (hyperOs) hyperOsForeground

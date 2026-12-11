@@ -26,6 +26,7 @@ import androidx.annotation.Nullable;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.preference.SeekBarPreference;
+import androidx.preference.SwitchPreferenceCompat;
 import androidx.preference.Preference;
 import androidx.preference.ListPreference;
 import androidx.preference.MultiSelectListPreference;
@@ -76,6 +77,7 @@ public class DisplayOptionsSettingsFragment extends com.android.dialer.expressiv
     final String prefix;
     final ListPreference mode;
     final ListPreference source;
+    final SwitchPreferenceCompat defaultShading;
     final SeekBarPreference blur;
     final SeekBarPreference dim;
     final Preference reset;
@@ -86,6 +88,7 @@ public class DisplayOptionsSettingsFragment extends com.android.dialer.expressiv
       prefix = answering ? "call_wallpaper_answer_" : "call_wallpaper_incall_";
       mode = findPreference(prefix + "mode");
       source = findPreference(prefix + "source");
+      defaultShading = findPreference(prefix + "default_shading");
       blur = findPreference(prefix + "blur");
       dim = findPreference(prefix + "dim");
       reset = findPreference(prefix + "reset");
@@ -93,6 +96,10 @@ public class DisplayOptionsSettingsFragment extends com.android.dialer.expressiv
       source.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
       mode.setOnPreferenceChangeListener((preference, value) -> {
         updateVisibility((String) value);
+        return true;
+      });
+      defaultShading.setOnPreferenceChangeListener((preference, value) -> {
+        updateVisibility(mode.getValue(), (Boolean) value);
         return true;
       });
       source.setOnPreferenceChangeListener((preference, value) -> {
@@ -113,17 +120,27 @@ public class DisplayOptionsSettingsFragment extends com.android.dialer.expressiv
         source.setValue("0");
         blur.setValue(0);
         dim.setValue(30);
+        defaultShading.setChecked(false);
+        updateVisibility(mode.getValue());
         return true;
       });
       updateVisibility(mode.getValue());
     }
 
     void updateVisibility(String value) {
+      updateVisibility(value, defaultShading.isChecked());
+    }
+
+    void updateVisibility(String value, boolean useDefaultShading) {
       boolean custom = "custom".equals(value);
-      for (Preference preference : new Preference[] {source, blur, dim, reset}) {
+      for (Preference preference : new Preference[] {source, defaultShading, reset}) {
         preference.setVisible(custom);
         preference.setEnabled(!importing);
       }
+      blur.setVisible(custom && !useDefaultShading);
+      dim.setVisible(custom && !useDefaultShading);
+      blur.setEnabled(!importing);
+      dim.setEnabled(!importing);
       mode.setEnabled(!importing);
     }
   }
